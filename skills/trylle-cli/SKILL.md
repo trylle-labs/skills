@@ -1,10 +1,10 @@
 ---
 name: trylle-cli
-description: Operate the Trylle git platform with the official `try` CLI. Use when an agent needs to authenticate to Trylle; inspect or manage repositories, pull requests, issues, stacked PRs, CI runs (dispatch workflows with inputs, watch, restart, cancel), pull mirrors and GitHub sync (status, sync, confirmed force-pull or force-push), actions secrets or variables, organizations, profiles, SSH keys, automations, bots, projects (tracker items, workers, activity feed, library, agent capabilities), or Magic Sessions and Magic Tasks (cloud coding agents); attach screenshots or videos to issues, PRs, comments, and reviews; print Trylle web URLs; call an uncovered public API endpoint; or use the ask, agent, explain, draft, and diff helpers.
+description: Operate the Trylle git platform with the official `try` CLI. Use when an agent needs to authenticate to Trylle; inspect or manage repositories, pull requests, issues, stacked PRs, CI runs (dispatch workflows with inputs, watch, restart, cancel) and CI caches (list, delete a broken entry), pull mirrors and GitHub sync (status, sync, confirmed force-pull or force-push), actions secrets or variables, organizations, profiles, SSH keys, automations, bots, projects (tracker items, workers, activity feed, library, agent capabilities), or Magic Sessions and Magic Tasks (cloud coding agents); attach screenshots or videos to issues, PRs, comments, and reviews; print Trylle web URLs; call an uncovered public API endpoint; or use the ask, agent, explain, draft, and diff helpers.
 license: Apache-2.0
 metadata:
   author: Trylle
-  version: "1.3.2"
+  version: "1.4.0"
 ---
 
 # Trylle CLI, Skill Guide
@@ -57,6 +57,7 @@ Important: CLI is tailored for humans to use, so you should add `--json` flag fo
 - Issue triage: use `try issue`.
 - Dependent branches and pull requests: use `try stack`.
 - CI status, logs, watching, and re-runs: use `try ci`. Start a `workflow_dispatch` run with `try ci dispatch`; without a workflow it lists the dispatchable workflows and the inputs each declares.
+- CI caches (list, usage, delete a broken or stale entry): use `try cache`.
 - Pull mirrors and GitHub sync: use `try repo mirror` (`status`, `sync`, `force-pull`, `force-push`).
 - Cloud coding agents: use `try task` to start or follow up agents and `try session` for their workspaces.
 - Projects (a goal, its repositories, a tracker of issues, an activity feed, and a library of files and links): use `try project`, including as a project's orchestrator or worker.
@@ -109,6 +110,7 @@ uvx upd-skill -g trylle-labs/trylle-cli
 - `try ci dispatch WORKFLOW` takes a path, file name, or display name, inputs as repeated `-f KEY=VALUE`, and `--ref` (a branch or a full `refs/tags/...` ref; defaults to the default branch). It refuses unknown inputs, invalid choices, booleans, and numbers, fills in defaults, and runs at the commit the inputs were read at. In a terminal it prompts for missing required inputs; agents should pass `--json` or `--no-prompt` so it fails and lists them instead.
 - `try repo mirror` handles two kinds of sync. A pull mirror only pulls: `force-pull` refetches the source now and replaces the mirror's refs, and `force-push` is refused. A GitHub sync forces only while it has conflicting refs: `force-pull` lets GitHub win them and `force-push` lets Trylle win, and it refuses if the conflicts changed after the preview. `try repo mirror sync` repairs a stalled GitHub sync without rewriting refs. All of these need repository admin rights.
 - `try repo delete` and `try repo transfer` require `--yes` when not interactive, and `try session delete` does too.
+- `try cache delete` takes one cache id, `--key`, `--key-prefix`, or `--all`; the last two need `--yes` when not interactive. A delete that reports entries left over has invalidated them already; rerun it to finish.
 - Bot tokens cannot be minted or listed from the CLI: the platform injects a run-scoped `TRYLLE_BOT_TOKEN`. Bot management (`try bot ...`) requires a person's CLI key, and only a bot's creator can `try bot edit` it; `--attach` uploads also work with a bot token that has a comment or write scope.
 - `try session logs` reads session history, not a live shell; use `try session ssh` for a shell. Output is chronological and complete from the start of the session.
 - `try app` works only inside a Trylle session (it reads `TRYLLE_SESSION_ID` and `TRYLLE_APP_ENDPOINT`); elsewhere it says there is no session to act on. A panel request shows at once when the reader is on that session and otherwise waits until they open it. A cloud session tracks Trylle pull requests only.

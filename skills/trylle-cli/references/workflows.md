@@ -11,6 +11,7 @@ Use these recipes after reading the core workflow in `SKILL.md`. Replace placeho
 - [Triage issues](#triage-issues)
 - [Work with a PR stack](#work-with-a-pr-stack)
 - [Diagnose CI](#diagnose-ci)
+- [Clear a broken CI cache](#clear-a-broken-ci-cache)
 - [Dispatch a workflow](#dispatch-a-workflow)
 - [Sync a mirror or force a sync](#sync-a-mirror-or-force-a-sync)
 - [Manage variables and secrets](#manage-variables-and-secrets)
@@ -214,6 +215,31 @@ try stack sync --pull PARENT_NUMBER --json
    ```
 
 Run IDs accept either a workflow run (`try ci runs`) or a single job (`try ci list`). Logs are per job: use the job ID that `watch` prints.
+
+## Clear a broken CI cache
+
+A job that fails while restoring a cache (`actions/cache` or a `setup-*` action reporting a corrupt archive, `tar` or `zstd` decoding errors, or an install that breaks on restored files) keeps failing until the entry is deleted: every later run restores it again.
+
+1. Find the entry. The restore step's log names the key it looked up; restore keys also match by prefix, so the restored entry can be an older key with the same prefix. List newest first, filtered by the key or its prefix:
+
+   ```bash
+   try cache list -R OWNER/NAME --key-prefix nub-Linux-X64- --json
+   try cache view CACHE_ID -R OWNER/NAME --json
+   ```
+
+   Match the entry by its size (the restore log prints `Cache Size`) and its creation time. `try cache usage` sums the repository's caches.
+
+2. Delete only that entry (needs write access to the repository). It is invalidated at once: later runs no longer restore it and can save its key again.
+
+   ```bash
+   try cache delete CACHE_ID -R OWNER/NAME --json
+   ```
+
+   `--key KEY` deletes every version of one key. `--key-prefix PREFIX` and `--all` can remove many entries and need `--yes` when not running interactively; confirm the scope with the user first.
+
+3. Re-run the failed jobs with `try ci restart RUN_ID --watch`.
+
+If the command reports entries that are not deleted yet, they are already invalidated; run the same command again to finish removing their archives. Caches belong to the repository, not to a branch: a pull request's run can restore an entry the default branch saved, and the other way round.
 
 ## Dispatch a workflow
 
